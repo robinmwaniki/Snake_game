@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SNAKE // TERMINAL EDITION</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+  <div class="scanlines"></div>
+  <div class="noise"></div>
+
+  <div class="container">
+    <header>
+      <div class="logo">
+        <span class="blink">▶</span> SNAKE.EXE
+      </div>
+      <div class="header-info">
+        <div class="stat"><span class="label">SCORE</span><span id="score">000000</span></div>
+        <div class="stat"><span class="label">HIGH</span><span id="highscore">000000</span></div>
+        <div class="stat"><span class="label">LVL</span><span id="level">01</span></div>
+      </div>
+    </header>
+
+    <div class="game-wrapper">
+      <canvas id="gameCanvas" width="500" height="500"></canvas>
+
+      <div id="overlay" class="overlay active">
+        <div class="overlay-content">
+          <div class="ascii-snake">
+            <pre>
+  ██████╗ ███╗   ██╗ █████╗ ██╗  ██╗███████╗
+  ██╔════╝████╗  ██║██╔══██╗██║ ██╔╝██╔════╝
+  ███████╗██╔██╗ ██║███████║█████╔╝ █████╗  
+  ╚════██║██║╚██╗██║██╔══██║██╔═██╗ ██╔══╝  
+  ███████║██║ ╚████║██║  ██║██║  ██╗███████╗
+  ╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝
+            </pre>
+          </div>
+          <p class="tagline">> TERMINAL EDITION v2.0 _</p>
+          <div class="instructions">
+            <p>[ ↑ ↓ ← → ] or [ W A S D ] to move</p>
+            <p>[ P ] to pause &nbsp;&nbsp; [ R ] to restart</p>
+          </div>
+          <button id="startBtn" class="btn">[ INITIALIZE PROGRAM ]</button>
+        </div>
+      </div>
+
+      <div id="gameOverlay" class="overlay">
+        <div class="overlay-content">
+          <div id="resultTitle" class="result-title">PROCESS TERMINATED</div>
+          <div class="result-score">
+            <span class="label">FINAL SCORE:</span>
+            <span id="finalScore">000000</span>
+          </div>
+          <div id="newHighMsg" class="new-high hidden">✦ NEW HIGH SCORE ✦</div>
+          <button id="restartBtn" class="btn">[ RESTART PROCESS ]</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-bar">
+      <span id="statusMsg">> AWAITING INPUT...</span>
+      <span id="pauseIndicator" class="hidden">[[ PAUSED ]]</span>
+    </div>
+
+    <footer>
+      <span>USE ARROW KEYS OR WASD</span>
+      <span>P = PAUSE &nbsp;|&nbsp; R = RESTART</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
