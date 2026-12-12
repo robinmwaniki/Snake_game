@@ -2,6 +2,14 @@
 
 A browser-based Snake game built with vanilla JavaScript, HTML5 Canvas and CSS. It presents the classic arcade game in a retro terminal-inspired interface.
 
+## Gameplay preview
+
+<p align="center">
+  <img src="assets/snake-gameplay-concept.svg" alt="Illustrative retro terminal-style Snake game board; not a captured gameplay screenshot" width="100%" />
+</p>
+
+> This is a concept illustration of the game's terminal-inspired visual style, not a screenshot captured from a running session.
+
 ## Features
 
 - Canvas-based 20 × 20 game board.
