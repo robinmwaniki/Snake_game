@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">Snake Terminal Edition gameplay concept</title>
+  <desc id="desc">A retro terminal-style Snake game board with a green snake, red food, score and level indicators. This is an illustration, not a captured gameplay screenshot.</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#164a37" stroke-width="1"/>
+    </pattern>
+    <filter id="glow"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1200" height="680" rx="28" fill="#07130f"/>
+  <rect x="24" y="24" width="1152" height="632" rx="20" fill="#0a1d15" stroke="#2e7250" stroke-width="2"/>
+  <text x="64" y="86" fill="#9df7b4" font-family="monospace" font-size="28" letter-spacing="5">SNAKE // TERMINAL EDITION</text>
+  <text x="64" y="128" fill="#4ea86c" font-family="monospace" font-size="16">SYSTEM READY · PLAYER 01</text>
+  <rect x="64" y="158" width="1072" height="438" rx="12" fill="#06100d" stroke="#236442" stroke-width="2"/>
+  <rect x="80" y="174" width="1040" height="406" fill="url(#grid)"/>
+  <g font-family="monospace" font-size="18" fill="#8df5a7">
+    <text x="100" y="212">SCORE  0240</text>
+    <text x="100" y="244">LEVEL  03</text>
+    <text x="960" y="212">BEST  0820</text>
+  </g>
+  <g filter="url(#glow)">
+    <rect x="410" y="342" width="24" height="24" rx="5" fill="#a7ffb6"/>
+    <rect x="434" y="342" width="24" height="24" rx="5" fill="#8af6a4"/>
+    <rect x="458" y="342" width="24" height="24" rx="5" fill="#70e98f"/>
+    <rect x="482" y="342" width="24" height="24" rx="5" fill="#55d77b"/>
+    <rect x="506" y="342" width="24" height="24" rx="5" fill="#42c96c"/>
+    <rect x="506" y="366" width="24" height="24" rx="5" fill="#42c96c"/>
+    <rect x="506" y="390" width="24" height="24" rx="5" fill="#42c96c"/>
+    <rect x="530" y="390" width="24" height="24" rx="5" fill="#42c96c"/>
+  </g>
+  <g filter="url(#glow)">
+    <circle cx="650" cy="366" r="11" fill="#ff5656"/>
+    <path d="M650 352q2-13 13-13" fill="none" stroke="#9df7b4" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g fill="#3e9460" font-family="monospace" font-size="16">
+    <text x="100" y="624">ARROWS / WASD: MOVE</text>
+    <text x="440" y="624">P: PAUSE</text>
+    <text x="650" y="624">R: RESTART</text>
+    <text x="920" y="624">HIGH SCORE SAVED LOCALLY</text>
+  </g>
+  <rect x="64" y="640" width="1072" height="1" fill="#236442"/>
+</svg>
