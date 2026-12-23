@@ -13,7 +13,7 @@
     finalScore: $('finalScore'), resultTitle: $('resultTitle'), resultDetail: $('resultDetail'),
     newHigh: $('newHighMsg'), status: $('statusMsg'), timer: $('timer'),
     effect: $('effectText'), stats: $('statsText'), achievements: $('achievementText'),
-    leaderboard: $('leaderboard'), mode: $('modeSelect'), theme: $('themeSelect'), difficulty: $('difficultySelect'), arena: $('arenaSelect'),
+    leaderboard: $('leaderboard'), mode: $('modeSelect'), theme: $('themeSelect'), skin: $('skinSelect'), difficulty: $('difficultySelect'), arena: $('arenaSelect'), progress: $('progressText'),
     sound: $('soundToggle'), start: $('startBtn'), restart: $('restartBtn'), pause: $('pauseBtn'), appearance: $('appearanceToggle')
   };
   const STORAGE_KEY = 'snakeArcadeDataV1';
@@ -25,6 +25,12 @@
     duel: 'Duel · beat the CPU rival to the food.'
   };
   const DIFFICULTY_SPEED = {easy:170, medium:130, hard:92};
+  const SKINS = {
+    classic:{body:'#00ff41',head:'#d9ffe0',unlock:0},
+    ocean:{body:'#168bb8',head:'#b8f0ff',unlock:25},
+    sunset:{body:'#e87536',head:'#ffe0a8',unlock:60},
+    gold:{body:'#d5a21b',head:'#fff0a8',unlock:100}
+  };
   const DIRECTIONS = {
     ArrowUp: {x:0,y:-1}, w:{x:0,y:-1}, ArrowDown:{x:0,y:1}, s:{x:0,y:1},
     ArrowLeft:{x:-1,y:0}, a:{x:-1,y:0}, ArrowRight:{x:1,y:0}, d:{x:1,y:0}
@@ -34,7 +40,7 @@
     write(data) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) { /* Private browsing or storage disabled: play still works. */ } }
   };
   let saved = safeStore.read();
-  let stats = Object.assign({games:0, food:0, best:0, scores:[], achievements:[]}, saved);
+  let stats = Object.assign({games:0, food:0, best:0, scores:[], achievements:[], coins:0, xp:0, skin:'classic'}, saved);
   if (!Array.isArray(stats.scores)) stats.scores = [];
   if (!Array.isArray(stats.achievements)) stats.achievements = [];
   if (!Number.isFinite(Number(stats.best))) stats.best = 0;
@@ -73,6 +79,16 @@
     ui.high.textContent = pad(stats.best);
     ui.level.textContent = String(level).padStart(2,'0');
     ui.stats.textContent = 'Games: ' + stats.games + ' · Food: ' + stats.food;
+    if (ui.progress) ui.progress.textContent = 'Level ' + (Math.floor(stats.xp / 100) + 1) + ' · ' + stats.xp + ' XP · ' + stats.coins + ' coins';
+    if (ui.skin) {
+      Array.from(ui.skin.options).forEach(option => {
+        const skin = SKINS[option.value];
+        option.disabled = !skin || stats.food < skin.unlock;
+        if (skin && skin.unlock > 0) option.textContent = option.value[0].toUpperCase() + option.value.slice(1) + ' · ' + skin.unlock + ' food';
+      });
+      if (!SKINS[stats.skin] || stats.food < SKINS[stats.skin].unlock) stats.skin = 'classic';
+      ui.skin.value = stats.skin;
+    }
     ui.achievements.textContent = stats.achievements.length ? stats.achievements.join(' · ') : 'No achievements yet';
     ui.effect.textContent = effect ? effect.label + ' · ' + Math.max(0, Math.ceil((effectUntil-Date.now())/1000)) + 's' : 'None · collect glowing items';
     ui.timer.textContent = mode === 'time' ? formatTime(timeLeft) : 'LVL ' + String(level).padStart(2,'0');
@@ -198,7 +214,7 @@
     }
     snake.unshift(head);
     if(eating){
-      score+=10*level;stats.food++;foodEaten++;spawnParticles(food.x,food.y);playTone(740);
+      score+=10*level;stats.food++;stats.coins+=mode==='daily'?2:1;stats.xp+=10;foodEaten++;spawnParticles(food.x,food.y);playTone(740);
       if(foodEaten%5===0) spawnPowerUp();
       if((mode==='survival'||mode==='daily'||ui.arena.value==='obstacles') && foodEaten%5===0) addObstacle();
       const newLevel=Math.floor(score/100)+1;
@@ -243,7 +259,8 @@
     obstacles.forEach(o=>{ctx.fillStyle=lightMode?'#d94b58':'#ff5964';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=8;ctx.fillRect(o.x*CELL+2,o.y*CELL+2,CELL-4,CELL-4);});
     if(food){ctx.fillStyle='#ff3131';ctx.shadowColor='#ff3131';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(food.x*CELL+CELL/2,food.y*CELL+CELL/2,CELL*.32,0,Math.PI*2);ctx.fill();}
     if(powerUp){ctx.fillStyle=powerUp.color;ctx.shadowColor=powerUp.color;ctx.shadowBlur=16;ctx.fillRect(powerUp.x*CELL+4,powerUp.y*CELL+4,CELL-8,CELL-8);}
-    drawSnake(snake,snakeColor,snakeHeadColor);
+    const skin = SKINS[stats.skin] || SKINS.classic;
+    drawSnake(snake,skin.body,skin.head);
     if(mode==='duel')drawSnake(rival,'#168bb8',lightMode?'#164e68':'#48cfff');
     ctx.shadowBlur=0;
     particles=particles.filter(p=>p.life>0);
@@ -257,6 +274,8 @@
     if(!running)return;
     running=false;clearInterval(timerId);ui.pause.disabled=true;
     stats.games++;
+    stats.xp += Math.max(5, Math.floor(score / 10));
+    stats.coins += Math.floor(score / 50);
     const isBest=score>stats.best;
     if(isBest)stats.best=score;
     stats.scores.push({score,mode,date:new Date().toLocaleDateString()});
@@ -309,6 +328,11 @@
     if(started&&running)resetGame();
   });
   ui.theme.addEventListener('change',()=>{document.body.dataset.theme=ui.theme.value;safeStore.write(Object.assign(stats,{theme:ui.theme.value}));});
+  ui.skin.addEventListener('change',()=>{
+    const selected=SKINS[ui.skin.value];
+    if(!selected || stats.food<selected.unlock){ui.skin.value=stats.skin;setStatus('> SKIN LOCKED · COLLECT MORE FOOD');return;}
+    stats.skin=ui.skin.value;persist();draw();setStatus('> EQUIPPED '+ui.skin.value.toUpperCase()+' SKIN');
+  });
   ui.sound.addEventListener('change',()=>{soundEnabled=ui.sound.checked;playTone();});
   function setAppearance(appearance) {
     const light = appearance === 'light';
@@ -349,6 +373,7 @@
     });
   });
   if(saved.theme){ui.theme.value=saved.theme;document.body.dataset.theme=saved.theme;}
+  if(saved.skin && SKINS[saved.skin]) stats.skin=saved.skin;
   if(saved.difficulty && DIFFICULTY_SPEED[saved.difficulty]) ui.difficulty.value=saved.difficulty;
   if(['walls','wrap','obstacles'].includes(saved.arena)) ui.arena.value=saved.arena;
   setAppearance(saved.appearance === 'light' ? 'light' : 'dark');
