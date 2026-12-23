@@ -13,7 +13,7 @@
     finalScore: $('finalScore'), resultTitle: $('resultTitle'), resultDetail: $('resultDetail'),
     newHigh: $('newHighMsg'), status: $('statusMsg'), timer: $('timer'),
     effect: $('effectText'), stats: $('statsText'), achievements: $('achievementText'),
-    leaderboard: $('leaderboard'), mode: $('modeSelect'), theme: $('themeSelect'),
+    leaderboard: $('leaderboard'), mode: $('modeSelect'), theme: $('themeSelect'), difficulty: $('difficultySelect'), arena: $('arenaSelect'),
     sound: $('soundToggle'), start: $('startBtn'), restart: $('restartBtn'), pause: $('pauseBtn'), appearance: $('appearanceToggle')
   };
   const STORAGE_KEY = 'snakeArcadeDataV1';
@@ -24,6 +24,7 @@
     daily: 'Daily Challenge · same seeded challenge for today.',
     duel: 'Duel · beat the CPU rival to the food.'
   };
+  const DIFFICULTY_SPEED = {easy:170, medium:130, hard:92};
   const DIRECTIONS = {
     ArrowUp: {x:0,y:-1}, w:{x:0,y:-1}, ArrowDown:{x:0,y:1}, s:{x:0,y:1},
     ArrowLeft:{x:-1,y:0}, a:{x:-1,y:0}, ArrowRight:{x:1,y:0}, d:{x:1,y:0}
@@ -55,7 +56,14 @@
     dailySeed = (dailySeed * 1664525 + 1013904223) >>> 0;
     return dailySeed / 4294967296;
   }
-  function persist() { safeStore.write(stats); }
+  function persist() { safeStore.write(Object.assign(stats, {difficulty:ui.difficulty.value, arena:ui.arena.value})); }
+  function baseSpeed() { return DIFFICULTY_SPEED[ui.difficulty.value] || DIFFICULTY_SPEED.medium; }
+  function targetSpeed() { return Math.max(48, baseSpeed() - (level-1)*7); }
+  function updateModeDescription() {
+    const difficulty = ui.difficulty.options[ui.difficulty.selectedIndex].text;
+    const arena = ui.arena.options[ui.arena.selectedIndex].text;
+    $('modeDescription').textContent = MODES[ui.mode.value] + ' ' + difficulty + ' difficulty · ' + arena + '.';
+  }
   function pad(n) { return String(Math.max(0, Math.floor(n))).padStart(6,'0'); }
   function setStatus(message) { ui.status.textContent = message; }
   function formatTime(seconds) { return String(Math.floor(seconds/60)).padStart(2,'0') + ':' + String(seconds%60).padStart(2,'0'); }
@@ -101,12 +109,14 @@
 
   function resetGame() {
     mode = ui.mode.value;
+    const arena = ui.arena.value;
     dailySeed = dateSeed();
     snake = [{x:5,y:10},{x:4,y:10},{x:3,y:10}];
     rival = [{x:14,y:10},{x:15,y:10},{x:16,y:10}];
     dir = {x:1,y:0}; nextDir = {x:1,y:0}; rivalDir = {x:-1,y:0};
-    score = 0; level = 1; foodEaten = 0; tickMs = 130; timeLeft = 90; lastTick = Date.now();
+    score = 0; level = 1; foodEaten = 0; tickMs = baseSpeed(); timeLeft = 90; lastTick = Date.now();
     food = null; powerUp = null; obstacles = []; particles = []; effect = null; effectUntil = 0;
+    if (arena === 'obstacles') obstacles = [{x:9,y:4},{x:10,y:4},{x:9,y:15},{x:10,y:15},{x:3,y:5},{x:16,y:14}];
     running = true; paused = false; started = true;
     ui.overlay.classList.remove('active'); ui.gameOverlay.classList.remove('active');
     ui.pauseOverlay.classList.add('hidden'); ui.pause.disabled = false; ui.pause.textContent = 'PAUSE';
@@ -170,12 +180,13 @@
   function tick() {
     if (!running || paused) return;
     const now=Date.now();
-    if(effect&&now>=effectUntil){effect=null;tickMs=Math.max(55,130-(level-1)*7);reschedule();}
+    if(effect&&now>=effectUntil){effect=null;tickMs=targetSpeed();reschedule();}
     dir=nextDir;
     const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+    if (ui.arena.value === 'wrap') { head.x=(head.x+COLS)%COLS; head.y=(head.y+ROWS)%ROWS; }
     const eating=food&&head.x===food.x&&head.y===food.y;
     const body=eating?snake:snake.slice(0,-1);
-    const hitWall=head.x<0||head.x>=COLS||head.y<0||head.y>=ROWS;
+    const hitWall=ui.arena.value!=='wrap'&&(head.x<0||head.x>=COLS||head.y<0||head.y>=ROWS);
     const hitBody=body.some(s=>s.x===head.x&&s.y===head.y);
     const hitObstacle=obstacles.some(o=>o.x===head.x&&o.y===head.y);
     if(hitWall||hitBody||hitObstacle){
@@ -188,9 +199,9 @@
     if(eating){
       score+=10*level;stats.food++;foodEaten++;spawnParticles(food.x,food.y);playTone(740);
       if(foodEaten%5===0) spawnPowerUp();
-      if((mode==='survival'||mode==='daily') && foodEaten%5===0) addObstacle();
+      if((mode==='survival'||mode==='daily'||ui.arena.value==='obstacles') && foodEaten%5===0) addObstacle();
       const newLevel=Math.floor(score/100)+1;
-      if(newLevel>level){level=newLevel;tickMs=Math.max(55,130-(level-1)*7);award('Level Up');reschedule();}
+      if(newLevel>level){level=newLevel;tickMs=targetSpeed();if(effect&&effect.type==='speed')tickMs=Math.max(42,tickMs*0.65);if(effect&&effect.type==='slow')tickMs=Math.min(280,tickMs*1.55);award('Level Up');reschedule();}
       if(powerUp&&head.x===powerUp.x&&head.y===powerUp.y) activatePowerUp();
       placeFood();
       if(score>=50) award('First Bite');
@@ -209,8 +220,8 @@
     if(!powerUp)return;
     effect={type:powerUp.type,label:powerUp.label};
     effectUntil=Date.now()+powerUp.duration;
-    if(effect.type==='speed')tickMs=Math.max(45,tickMs*0.65);
-    if(effect.type==='slow')tickMs=Math.min(260,tickMs*1.55);
+    if(effect.type==='speed')tickMs=Math.max(42,targetSpeed()*0.65);
+    if(effect.type==='slow')tickMs=Math.min(280,targetSpeed()*1.55);
     powerUp=null;reschedule();playTone(920);setStatus('> '+effect.label+' ACTIVATED');
   }
   function reschedule(){if(running&&!paused){clearInterval(timerId);timerId=setInterval(tick,tickMs);}}
@@ -283,7 +294,15 @@
   ui.restart.addEventListener('click',resetGame);
   ui.pause.addEventListener('click',togglePause);
   ui.mode.addEventListener('change',()=>{
-    $('modeDescription').textContent=MODES[ui.mode.value];
+    updateModeDescription();
+    if(started&&running)resetGame();
+  });
+  ui.difficulty.addEventListener('change',()=>{
+    updateModeDescription();
+    if(started&&running)resetGame();
+  });
+  ui.arena.addEventListener('change',()=>{
+    updateModeDescription();
     if(started&&running)resetGame();
   });
   ui.theme.addEventListener('change',()=>{document.body.dataset.theme=ui.theme.value;safeStore.write(Object.assign(stats,{theme:ui.theme.value}));});
@@ -327,9 +346,11 @@
     });
   });
   if(saved.theme){ui.theme.value=saved.theme;document.body.dataset.theme=saved.theme;}
+  if(saved.difficulty && DIFFICULTY_SPEED[saved.difficulty]) ui.difficulty.value=saved.difficulty;
+  if(['walls','wrap','obstacles'].includes(saved.arena)) ui.arena.value=saved.arena;
   setAppearance(saved.appearance === 'light' ? 'light' : 'dark');
   updatePanels();
-  $('modeDescription').textContent=MODES[ui.mode.value];
+  updateModeDescription();
   setStatus('> AWAITING INPUT...');
   draw();
 })();
