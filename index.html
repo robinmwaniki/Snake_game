@@ -2,75 +2,92 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>SNAKE // TERMINAL EDITION</title>
-  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="style.css"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#07130f" />
+  <meta name="description" content="A retro terminal-inspired Snake arcade game with modes, power-ups and challenges." />
+  <title>SNAKE // ARCADE EDITION</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-  <div class="scanlines"></div>
-  <div class="noise"></div>
-
-  <div class="container">
+<body data-theme="matrix">
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="noise" aria-hidden="true"></div>
+  <main class="container">
     <header>
-      <div class="logo">
-        <span class="blink">▶</span> SNAKE.EXE
-      </div>
-      <div class="header-info">
+      <div class="logo"><span class="blink" aria-hidden="true">▶</span> SNAKE.EXE</div>
+      <div class="header-info" aria-label="Game statistics">
         <div class="stat"><span class="label">SCORE</span><span id="score">000000</span></div>
-        <div class="stat"><span class="label">HIGH</span><span id="highscore">000000</span></div>
+        <div class="stat"><span class="label">BEST</span><span id="highscore">000000</span></div>
         <div class="stat"><span class="label">LVL</span><span id="level">01</span></div>
       </div>
     </header>
 
-    <div class="game-wrapper">
-      <canvas id="gameCanvas" width="500" height="500"></canvas>
+    <section class="toolbar" aria-label="Game settings">
+      <label>MODE
+        <select id="modeSelect">
+          <option value="classic">Classic</option>
+          <option value="survival">Survival</option>
+          <option value="time">Time Attack · 90s</option>
+          <option value="daily">Daily Challenge</option>
+          <option value="duel">Duel · vs CPU</option>
+        </select>
+      </label>
+      <label>THEME
+        <select id="themeSelect">
+          <option value="matrix">Matrix</option>
+          <option value="amber">Amber</option>
+          <option value="ice">Ice</option>
+        </select>
+      </label>
+      <label class="sound-toggle"><input id="soundToggle" type="checkbox" /> SOUND</label>
+      <button id="pauseBtn" class="small-btn" type="button" disabled>PAUSE</button>
+    </section>
 
+    <section class="game-wrapper" aria-label="Snake game board">
+      <canvas id="gameCanvas" width="500" height="500" aria-label="Snake game board. Use arrow keys or WASD to move."></canvas>
       <div id="overlay" class="overlay active">
         <div class="overlay-content">
-          <div class="ascii-snake">
-            <pre>
+          <div class="ascii-snake" aria-hidden="true"><pre>
   ██████╗ ███╗   ██╗ █████╗ ██╗  ██╗███████╗
   ██╔════╝████╗  ██║██╔══██╗██║ ██╔╝██╔════╝
-  ███████╗██╔██╗ ██║███████║█████╔╝ █████╗  
-  ╚════██║██║╚██╗██║██╔══██║██╔═██╗ ██╔══╝  
+  ███████╗██╔██╗ ██║███████║█████╔╝ █████╗
+  ╚════██║██║╚██╗██║██╔══██║██╔═██╗ ██╔══╝
   ███████║██║ ╚████║██║  ██║██║  ██╗███████╗
   ╚══════╝╚═╝  ╚═══╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝
-            </pre>
-          </div>
-          <p class="tagline">> TERMINAL EDITION v2.0 _</p>
+          </pre></div>
+          <p class="tagline">&gt; ARCADE EDITION v3.0 _</p>
+          <p id="modeDescription" class="mode-description">Classic mode · collect food and grow.</p>
           <div class="instructions">
             <p>[ ↑ ↓ ← → ] or [ W A S D ] to move</p>
-            <p>[ P ] to pause &nbsp;&nbsp; [ R ] to restart</p>
+            <p>[ P ] pause · [ R ] restart · [ M ] mute</p>
+            <p>Duel mode: CPU rival · Player 2 uses I J K L</p>
           </div>
-          <button id="startBtn" class="btn">[ INITIALIZE PROGRAM ]</button>
+          <button id="startBtn" class="btn" type="button">[ START GAME ]</button>
         </div>
       </div>
-
       <div id="gameOverlay" class="overlay">
         <div class="overlay-content">
-          <div id="resultTitle" class="result-title">PROCESS TERMINATED</div>
-          <div class="result-score">
-            <span class="label">FINAL SCORE:</span>
-            <span id="finalScore">000000</span>
-          </div>
-          <div id="newHighMsg" class="new-high hidden">✦ NEW HIGH SCORE ✦</div>
-          <button id="restartBtn" class="btn">[ RESTART PROCESS ]</button>
+          <div id="resultTitle" class="result-title">GAME OVER</div>
+          <div class="result-score"><span class="label">FINAL SCORE</span><span id="finalScore">000000</span></div>
+          <p id="resultDetail" class="mode-description"></p>
+          <div id="newHighMsg" class="new-high hidden">✦ NEW PERSONAL BEST ✦</div>
+          <button id="restartBtn" class="btn" type="button">[ PLAY AGAIN ]</button>
         </div>
       </div>
-    </div>
+      <div id="pauseOverlay" class="pause-overlay hidden" aria-live="polite">PAUSED</div>
+    </section>
 
-    <div class="status-bar">
-      <span id="statusMsg">> AWAITING INPUT...</span>
-      <span id="pauseIndicator" class="hidden">[[ PAUSED ]]</span>
-    </div>
-
-    <footer>
-      <span>USE ARROW KEYS OR WASD</span>
-      <span>P = PAUSE &nbsp;|&nbsp; R = RESTART</span>
-    </footer>
-  </div>
-
+    <div class="status-bar"><span id="statusMsg" aria-live="polite">&gt; AWAITING INPUT...</span><span id="pauseIndicator" class="hidden">[[ PAUSED ]]</span><span id="timer">01:30</span></div>
+    <section class="info-grid">
+      <div class="info-panel"><h2>ACTIVE EFFECT</h2><p id="effectText">None · collect glowing items</p></div>
+      <div class="info-panel"><h2>PERSONAL RECORDS</h2><p id="statsText">Games: 0 · Food: 0</p></div>
+      <div class="info-panel"><h2>ACHIEVEMENTS</h2><p id="achievementText">First Bite · Level Up · Survivor</p></div>
+    </section>
+    <section class="leaderboard info-panel">
+      <h2>LOCAL TOP SCORES</h2><ol id="leaderboard"><li>Play a game to set a record.</li></ol>
+    </section>
+    <footer><span>ARROWS / WASD · TOUCH TO STEER</span><span>P = PAUSE · R = RESTART</span></footer>
+  </main>
   <script src="game.js"></script>
 </body>
 </html>
