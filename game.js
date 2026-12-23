@@ -169,7 +169,8 @@
     });
     if (safe) rivalDir=safe;
     const next={x:head.x+rivalDir.x,y:head.y+rivalDir.y};
-    if(next.x<0||next.x>=COLS||next.y<0||next.y>=ROWS||obstacles.some(o=>o.x===next.x&&o.y===next.y)) {
+    if(ui.arena.value==='wrap'){next.x=(next.x+COLS)%COLS;next.y=(next.y+ROWS)%ROWS;}
+    if((ui.arena.value!=='wrap'&&(next.x<0||next.x>=COLS||next.y<0||next.y>=ROWS))||obstacles.some(o=>o.x===next.x&&o.y===next.y)) {
       rival=[{x:14,y:10},{x:15,y:10},{x:16,y:10}]; rivalDir={x:-1,y:0}; return;
     }
     rival.unshift(next);
@@ -298,10 +299,12 @@
     if(started&&running)resetGame();
   });
   ui.difficulty.addEventListener('change',()=>{
+    persist();
     updateModeDescription();
     if(started&&running)resetGame();
   });
   ui.arena.addEventListener('change',()=>{
+    persist();
     updateModeDescription();
     if(started&&running)resetGame();
   });
