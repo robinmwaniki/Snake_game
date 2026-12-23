@@ -215,6 +215,7 @@
       } else return endGame('PROCESS TERMINATED');
     }
     snake.unshift(head);
+    if(mode==='puzzle') movesRemaining--;
     if(eating){
       score+=10*level;stats.food++;stats.coins+=mode==='daily'?2:1;stats.xp+=10;foodEaten++;spawnParticles(food.x,food.y);playTone(740);
       if(stats.food>=25)award('Collector');
@@ -231,10 +232,7 @@
     } else snake.pop();
     if(powerUp&&head.x===powerUp.x&&head.y===powerUp.y) activatePowerUp();
     if(effect&&effect.type==='magnet'&&food&&distance(head.x,head.y,food)<=1){score+=10*level;stats.food++;placeFood();spawnParticles(head.x,head.y);}
-    if(mode==='puzzle'){
-      movesRemaining--;
-      if(movesRemaining<=0 && foodEaten<5)return endGame('PUZZLE FAILED');
-    }
+    if(mode==='puzzle' && movesRemaining<=0 && foodEaten<5)return endGame('PUZZLE FAILED');
     moveRival();
     if(mode==='time'){
       if(now-lastTick>=1000){timeLeft--;lastTick=now;}
