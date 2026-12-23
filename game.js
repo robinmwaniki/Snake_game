@@ -34,8 +34,14 @@
   };
   let saved = safeStore.read();
   let stats = Object.assign({games:0, food:0, best:0, scores:[], achievements:[]}, saved);
+  if (!Array.isArray(stats.scores)) stats.scores = [];
+  if (!Array.isArray(stats.achievements)) stats.achievements = [];
+  if (!Number.isFinite(Number(stats.best))) stats.best = 0;
+  if (!Object.prototype.hasOwnProperty.call(saved, 'best')) {
+    try { stats.best = Math.max(0, Number(localStorage.getItem('snakeHighScore')) || 0); } catch (_) { /* Storage is optional. */ }
+  }
   let snake, rival, dir, nextDir, rivalDir, food, powerUp, obstacles, particles;
-  let score = 0, level = 1, mode = 'classic', running = false, paused = false, started = false;
+  let score = 0, level = 1, foodEaten = 0, mode = 'classic', running = false, paused = false, started = false;
   let timerId = null, tickMs = 130, timeLeft = 90, effect = null, effectUntil = 0;
   let soundEnabled = false, audioContext = null, lastTick = 0, touchStart = null;
   let dailySeed = dateSeed();
@@ -99,7 +105,7 @@
     snake = [{x:5,y:10},{x:4,y:10},{x:3,y:10}];
     rival = [{x:14,y:10},{x:15,y:10},{x:16,y:10}];
     dir = {x:1,y:0}; nextDir = {x:1,y:0}; rivalDir = {x:-1,y:0};
-    score = 0; level = 1; tickMs = 130; timeLeft = 90; lastTick = Date.now();
+    score = 0; level = 1; foodEaten = 0; tickMs = 130; timeLeft = 90; lastTick = Date.now();
     food = null; powerUp = null; obstacles = []; particles = []; effect = null; effectUntil = 0;
     running = true; paused = false; started = true;
     ui.overlay.classList.remove('active'); ui.gameOverlay.classList.remove('active');
@@ -180,9 +186,9 @@
     }
     snake.unshift(head);
     if(eating){
-      score+=10*level;stats.food++;spawnParticles(food.x,food.y);playTone(740);
-      if(score%50===0) spawnPowerUp();
-      if(mode==='survival'||mode==='daily') { if(score%50===0) addObstacle(); }
+      score+=10*level;stats.food++;foodEaten++;spawnParticles(food.x,food.y);playTone(740);
+      if(foodEaten%5===0) spawnPowerUp();
+      if((mode==='survival'||mode==='daily') && foodEaten%5===0) addObstacle();
       const newLevel=Math.floor(score/100)+1;
       if(newLevel>level){level=newLevel;tickMs=Math.max(55,130-(level-1)*7);award('Level Up');reschedule();}
       if(powerUp&&head.x===powerUp.x&&head.y===powerUp.y) activatePowerUp();
