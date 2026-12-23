@@ -215,6 +215,9 @@
     snake.unshift(head);
     if(eating){
       score+=10*level;stats.food++;stats.coins+=mode==='daily'?2:1;stats.xp+=10;foodEaten++;spawnParticles(food.x,food.y);playTone(740);
+      if(stats.food>=25)award('Collector');
+      if(stats.food>=100)award('Master Collector');
+      persist();
       if(foodEaten%5===0) spawnPowerUp();
       if((mode==='survival'||mode==='daily'||ui.arena.value==='obstacles') && foodEaten%5===0) addObstacle();
       const newLevel=Math.floor(score/100)+1;
