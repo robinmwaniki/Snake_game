@@ -14,7 +14,7 @@
     newHigh: $('newHighMsg'), status: $('statusMsg'), timer: $('timer'),
     effect: $('effectText'), stats: $('statsText'), achievements: $('achievementText'),
     leaderboard: $('leaderboard'), mode: $('modeSelect'), theme: $('themeSelect'),
-    sound: $('soundToggle'), start: $('startBtn'), restart: $('restartBtn'), pause: $('pauseBtn')
+    sound: $('soundToggle'), start: $('startBtn'), restart: $('restartBtn'), pause: $('pauseBtn'), appearance: $('appearanceToggle')
   };
   const STORAGE_KEY = 'snakeArcadeDataV1';
   const MODES = {
@@ -283,6 +283,26 @@
   });
   ui.theme.addEventListener('change',()=>{document.body.dataset.theme=ui.theme.value;safeStore.write(Object.assign(stats,{theme:ui.theme.value}));});
   ui.sound.addEventListener('change',()=>{soundEnabled=ui.sound.checked;playTone();});
+  function setAppearance(appearance) {
+    const light = appearance === 'light';
+    document.body.dataset.appearance = light ? 'light' : 'dark';
+    if (ui.appearance) {
+      ui.appearance.setAttribute('aria-pressed', String(light));
+      ui.appearance.setAttribute('aria-label', light ? 'Switch to dark mode' : 'Switch to light mode');
+      const icon = ui.appearance.querySelector('span:first-child');
+      const label = ui.appearance.querySelector('.appearance-label');
+      if (icon) icon.textContent = light ? '☾' : '☀';
+      if (label) label.textContent = light ? 'DARK MODE' : 'LIGHT MODE';
+    }
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.setAttribute('content', light ? '#edf5f0' : '#07130f');
+    try { safeStore.write(Object.assign(stats, {appearance: light ? 'light' : 'dark'})); } catch (_) { /* Appearance is optional. */ }
+  }
+  if (ui.appearance) {
+    ui.appearance.addEventListener('click', () => {
+      setAppearance(document.body.dataset.appearance === 'light' ? 'dark' : 'light');
+    });
+  }
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!paused)togglePause();});
   canvas.addEventListener('touchstart',(event)=>{
     const t=event.changedTouches[0];touchStart={x:t.clientX,y:t.clientY};
@@ -302,6 +322,7 @@
     });
   });
   if(saved.theme){ui.theme.value=saved.theme;document.body.dataset.theme=saved.theme;}
+  setAppearance(saved.appearance === 'light' ? 'light' : 'dark');
   updatePanels();
   $('modeDescription').textContent=MODES[ui.mode.value];
   setStatus('> AWAITING INPUT...');
