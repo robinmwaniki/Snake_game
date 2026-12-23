@@ -100,7 +100,7 @@
     snake = [{x:5,y:10},{x:4,y:10},{x:3,y:10}];
     rival = [{x:14,y:10},{x:15,y:10},{x:16,y:10}];
     dir = {x:1,y:0}; nextDir = {x:1,y:0}; rivalDir = {x:-1,y:0};
-    score = 0; level = 1; tickMs = 130; timeLeft = 90;
+    score = 0; level = 1; tickMs = 130; timeLeft = 90; lastTick = Date.now();
     food = null; powerUp = null; obstacles = []; particles = []; effect = null; effectUntil = 0;
     running = true; paused = false; started = true;
     ui.overlay.classList.remove('active'); ui.gameOverlay.classList.remove('active');
@@ -174,8 +174,10 @@
     const hitBody=body.some(s=>s.x===head.x&&s.y===head.y);
     const hitObstacle=obstacles.some(o=>o.x===head.x&&o.y===head.y);
     if(hitWall||hitBody||hitObstacle){
-      if(effect&&effect.type==='shield'){effect=null;effectUntil=0;setStatus('> SHIELD ABSORBED A HIT');}
-      else return endGame('PROCESS TERMINATED');
+      if(effect&&effect.type==='shield'){
+        effect=null;effectUntil=0;snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+        dir={x:1,y:0};nextDir={x:1,y:0};setStatus('> SHIELD ABSORBED A HIT');updatePanels();draw();return;
+      } else return endGame('PROCESS TERMINATED');
     }
     snake.unshift(head);
     if(eating){
@@ -287,7 +289,14 @@
     if(Math.max(Math.abs(dx),Math.abs(dy))>18)queueDirection(Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)});
     touchStart=null;
   },{passive:true});
-  document.querySelectorAll('.d-btn').forEach(()=>{});
+  const touchDirections={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
+  document.querySelectorAll('.d-btn').forEach((button)=>{
+    button.addEventListener('pointerdown',(event)=>{
+      event.preventDefault();
+      const direction=touchDirections[button.dataset.dir];
+      if(direction)queueDirection(direction);
+    });
+  });
   if(saved.theme){ui.theme.value=saved.theme;document.body.dataset.theme=saved.theme;}
   updatePanels();
   $('modeDescription').textContent=MODES[ui.mode.value];
