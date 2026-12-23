@@ -15,14 +15,14 @@
   <main class="container">
     <header>
       <div class="logo"><span class="blink" aria-hidden="true">▶</span> SNAKE.EXE</div>
-      <div class="header-info" aria-label="Game statistics">
+      <div class="header-info">
         <div class="stat"><span class="label">SCORE</span><span id="score">000000</span></div>
         <div class="stat"><span class="label">BEST</span><span id="highscore">000000</span></div>
         <div class="stat"><span class="label">LVL</span><span id="level">01</span></div>
       </div>
     </header>
 
-    <section class="toolbar" role="region" aria-label="Game settings">
+    <section class="toolbar" aria-label="Game settings">
       <label>MODE
         <select id="modeSelect">
           <option value="classic">Classic</option>
@@ -43,8 +43,8 @@
       <button id="pauseBtn" class="small-btn" type="button" disabled>PAUSE</button>
     </section>
 
-    <section class="game-wrapper" role="region" aria-label="Snake game board">
-      <canvas id="gameCanvas" width="500" height="500" aria-label="Snake game board. Use arrow keys or WASD to move."></canvas>
+    <section class="game-wrapper" aria-label="Snake game board">
+      <canvas id="gameCanvas" width="500" height="500">Snake game board. Use arrow keys or WASD to move.</canvas>
       <div id="overlay" class="overlay active">
         <div class="overlay-content">
           <div class="ascii-snake" aria-hidden="true"><pre>
