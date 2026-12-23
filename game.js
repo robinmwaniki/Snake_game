@@ -22,7 +22,8 @@
     survival: 'Survival · obstacles arrive as levels increase.',
     time: 'Time Attack · score as much as possible in 90 seconds.',
     daily: 'Daily Challenge · same seeded challenge for today.',
-    duel: 'Duel · beat the CPU rival to the food.'
+    duel: 'Duel · beat the CPU rival to the food.',
+    puzzle: 'Puzzle · collect 5 food items within 40 moves. Plan each turn carefully.'
   };
   const DIFFICULTY_SPEED = {easy:170, medium:130, hard:92};
   const SKINS = {
@@ -49,6 +50,7 @@
   }
   let snake, rival, dir, nextDir, rivalDir, food, powerUp, obstacles, particles;
   let score = 0, level = 1, foodEaten = 0, mode = 'classic', running = false, paused = false, started = false;
+  let movesRemaining = 40;
   let timerId = null, tickMs = 130, timeLeft = 90, effect = null, effectUntil = 0;
   let soundEnabled = false, audioContext = null, lastTick = 0, touchStart = null;
   let dailySeed = dateSeed();
@@ -91,7 +93,7 @@
     }
     ui.achievements.textContent = stats.achievements.length ? stats.achievements.join(' · ') : 'No achievements yet';
     ui.effect.textContent = effect ? effect.label + ' · ' + Math.max(0, Math.ceil((effectUntil-Date.now())/1000)) + 's' : 'None · collect glowing items';
-    ui.timer.textContent = mode === 'time' ? formatTime(timeLeft) : 'LVL ' + String(level).padStart(2,'0');
+    ui.timer.textContent = mode === 'time' ? formatTime(timeLeft) : mode === 'puzzle' ? 'MOVES ' + movesRemaining : 'LVL ' + String(level).padStart(2,'0');
     ui.leaderboard.replaceChildren();
     const top = stats.scores.slice().sort((a,b)=>b.score-a.score).slice(0,5);
     if (!top.length) {
@@ -130,9 +132,9 @@
     snake = [{x:5,y:10},{x:4,y:10},{x:3,y:10}];
     rival = [{x:14,y:10},{x:15,y:10},{x:16,y:10}];
     dir = {x:1,y:0}; nextDir = {x:1,y:0}; rivalDir = {x:-1,y:0};
-    score = 0; level = 1; foodEaten = 0; tickMs = baseSpeed(); timeLeft = 90; lastTick = Date.now();
+    score = 0; level = 1; foodEaten = 0; movesRemaining = 40; tickMs = baseSpeed(); timeLeft = 90; lastTick = Date.now();
     food = null; powerUp = null; obstacles = []; particles = []; effect = null; effectUntil = 0;
-    if (arena === 'obstacles') obstacles = [{x:9,y:4},{x:10,y:4},{x:9,y:15},{x:10,y:15},{x:3,y:5},{x:16,y:14}];
+    if (arena === 'obstacles' || mode === 'puzzle') obstacles = [{x:9,y:4},{x:10,y:4},{x:9,y:15},{x:10,y:15},{x:3,y:5},{x:16,y:14}];
     running = true; paused = false; started = true;
     ui.overlay.classList.remove('active'); ui.gameOverlay.classList.remove('active');
     ui.pauseOverlay.classList.add('hidden'); ui.pause.disabled = false; ui.pause.textContent = 'PAUSE';
@@ -223,11 +225,16 @@
       const newLevel=Math.floor(score/100)+1;
       if(newLevel>level){level=newLevel;tickMs=targetSpeed();if(effect&&effect.type==='speed')tickMs=Math.max(42,tickMs*0.65);if(effect&&effect.type==='slow')tickMs=Math.min(280,tickMs*1.55);award('Level Up');reschedule();}
       if(powerUp&&head.x===powerUp.x&&head.y===powerUp.y) activatePowerUp();
+      if(mode==='puzzle' && foodEaten>=5) return endGame('PUZZLE SOLVED');
       placeFood();
       if(score>=50) award('First Bite');
     } else snake.pop();
     if(powerUp&&head.x===powerUp.x&&head.y===powerUp.y) activatePowerUp();
     if(effect&&effect.type==='magnet'&&food&&distance(head.x,head.y,food)<=1){score+=10*level;stats.food++;placeFood();spawnParticles(head.x,head.y);}
+    if(mode==='puzzle'){
+      movesRemaining--;
+      if(movesRemaining<=0 && foodEaten<5)return endGame('PUZZLE FAILED');
+    }
     moveRival();
     if(mode==='time'){
       if(now-lastTick>=1000){timeLeft--;lastTick=now;}
@@ -287,7 +294,7 @@
     if(score>=200)award('Survivor');
     persist();updatePanels();
     ui.finalScore.textContent=pad(score);ui.resultTitle.textContent=reason;
-    ui.resultDetail.textContent=MODES[mode]+' · '+(mode==='duel'?'Blue = CPU rival':'');
+    ui.resultDetail.textContent=MODES[mode]+' · '+(mode==='duel'?'Blue = CPU rival':mode==='puzzle'?'Collected '+foodEaten+'/5 food in '+(40-movesRemaining)+' moves':'');
     ui.newHigh.classList.toggle('hidden',!isBest);
     ui.gameOverlay.classList.add('active');ui.pauseOverlay.classList.add('hidden');
     setStatus('> GAME SESSION COMPLETE');playTone(180,.18);
