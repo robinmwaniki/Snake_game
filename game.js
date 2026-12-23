@@ -28,7 +28,6 @@
     ArrowUp: {x:0,y:-1}, w:{x:0,y:-1}, ArrowDown:{x:0,y:1}, s:{x:0,y:1},
     ArrowLeft:{x:-1,y:0}, a:{x:-1,y:0}, ArrowRight:{x:1,y:0}, d:{x:1,y:0}
   };
-  const P2_KEYS = {i:{x:0,y:-1},k:{x:0,y:1},j:{x:-1,y:0},l:{x:1,y:0}};
   const safeStore = {
     read() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (_) { return {}; } },
     write(data) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (_) { /* Private browsing or storage disabled: play still works. */ } }
@@ -117,7 +116,7 @@
   function randomCell() {
     for (let i=0;i<400;i++) {
       const p={x:Math.floor(random()*COLS),y:Math.floor(random()*ROWS)};
-      if (!occupied(p.x,p.y) && (!food || p.x!==food.x || p.y!==food.y)) return p;
+      if (!occupied(p.x,p.y) && (!food || p.x!==food.x || p.y!==food.y) && (!powerUp || p.x!==powerUp.x || p.y!==powerUp.y)) return p;
     }
     return null;
   }
@@ -265,7 +264,6 @@
   document.addEventListener('keydown',(event)=>{
     const key=event.key.length===1?event.key.toLowerCase():event.key;
     if(DIRECTIONS[key]){event.preventDefault();queueDirection(DIRECTIONS[key]);return;}
-    if(mode==='duel'&&P2_KEYS[key]){event.preventDefault();queueDirection(P2_KEYS[key],true);return;}
     if(key==='p')togglePause();
     if(key==='r'&&started)restart();
     if(key==='m'){soundEnabled=!soundEnabled;ui.sound.checked=soundEnabled;}
