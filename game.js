@@ -219,22 +219,27 @@
   }
 
   function draw(){
-    ctx.fillStyle='#020d04';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.strokeStyle='rgba(0,255,65,.06)';ctx.lineWidth=.5;
+    const lightMode = document.body.dataset.appearance === 'light';
+    const boardBg = lightMode ? '#f7fbf8' : '#020d04';
+    const gridColor = lightMode ? 'rgba(20,100,55,.12)' : 'rgba(0,255,65,.06)';
+    const snakeColor = lightMode ? '#087a3c' : '#00ff41';
+    const snakeHeadColor = lightMode ? '#174a30' : '#d9ffe0';
+    ctx.fillStyle=boardBg;ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle=gridColor;ctx.lineWidth=.5;
     for(let x=0;x<=COLS;x++){ctx.beginPath();ctx.moveTo(x*CELL,0);ctx.lineTo(x*CELL,canvas.height);ctx.stroke();}
     for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*CELL);ctx.lineTo(canvas.width,y*CELL);ctx.stroke();}
-    obstacles.forEach(o=>{ctx.fillStyle='#ff5964';ctx.shadowColor='#ff5964';ctx.shadowBlur=8;ctx.fillRect(o.x*CELL+2,o.y*CELL+2,CELL-4,CELL-4);});
+    obstacles.forEach(o=>{ctx.fillStyle=lightMode?'#d94b58':'#ff5964';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=8;ctx.fillRect(o.x*CELL+2,o.y*CELL+2,CELL-4,CELL-4);});
     if(food){ctx.fillStyle='#ff3131';ctx.shadowColor='#ff3131';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(food.x*CELL+CELL/2,food.y*CELL+CELL/2,CELL*.32,0,Math.PI*2);ctx.fill();}
     if(powerUp){ctx.fillStyle=powerUp.color;ctx.shadowColor=powerUp.color;ctx.shadowBlur=16;ctx.fillRect(powerUp.x*CELL+4,powerUp.y*CELL+4,CELL-8,CELL-8);}
-    drawSnake(snake,'#00ff41');
-    if(mode==='duel')drawSnake(rival,'#48cfff');
+    drawSnake(snake,snakeColor,snakeHeadColor);
+    if(mode==='duel')drawSnake(rival,'#168bb8',lightMode?'#164e68':'#48cfff');
     ctx.shadowBlur=0;
     particles=particles.filter(p=>p.life>0);
     particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life-=.08;ctx.globalAlpha=p.life;ctx.fillStyle='#ffb700';ctx.fillRect(p.x,p.y,3,3);});
     ctx.globalAlpha=1;ctx.shadowBlur=0;
   }
-  function drawSnake(parts,color){
-    parts.forEach((s,i)=>{ctx.fillStyle=i===0?'#d9ffe0':color;ctx.shadowColor=color;ctx.shadowBlur=i===0?13:2;ctx.fillRect(s.x*CELL+2,s.y*CELL+2,CELL-4,CELL-4);});
+  function drawSnake(parts,color,headColor='#d9ffe0'){
+    parts.forEach((s,i)=>{ctx.fillStyle=i===0?headColor:color;ctx.shadowColor=color;ctx.shadowBlur=i===0?13:2;ctx.fillRect(s.x*CELL+2,s.y*CELL+2,CELL-4,CELL-4);});
   }
   function endGame(reason){
     if(!running)return;
