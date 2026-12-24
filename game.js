@@ -162,7 +162,9 @@
       {type:'speed',label:'SPEED BOOST',color:'#ffb700',duration:6500},
       {type:'slow',label:'SLOW MOTION',color:'#54d9ff',duration:8000},
       {type:'shield',label:'SHIELD',color:'#c58bff',duration:10000},
-      {type:'magnet',label:'FOOD MAGNET',color:'#ff70bd',duration:7000}
+      {type:'magnet',label:'FOOD MAGNET',color:'#ff70bd',duration:7000},
+      {type:'double',label:'DOUBLE SCORE',color:'#ffe45e',duration:9000},
+      {type:'ghost',label:'OBSTACLE PHASE',color:'#9fffe0',duration:7000}
     ];
     powerUp = Object.assign(p, types[Math.floor(random()*types.length)]);
   }
@@ -217,7 +219,7 @@
     const body=(eating||bonusEating)?snake:snake.slice(0,-1);
     const hitWall=ui.arena.value!=='wrap'&&(head.x<0||head.x>=COLS||head.y<0||head.y>=ROWS);
     const hitBody=body.some(s=>s.x===head.x&&s.y===head.y);
-    const hitObstacle=obstacles.some(o=>o.x===head.x&&o.y===head.y);
+    const hitObstacle=!(effect&&effect.type==='ghost')&&obstacles.some(o=>o.x===head.x&&o.y===head.y);
     if(hitWall||hitBody||hitObstacle){
       if(effect&&effect.type==='shield'){
         effect=null;effectUntil=0;snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
@@ -227,7 +229,8 @@
     snake.unshift(head);
     if(mode==='puzzle') movesRemaining--;
     if(eating){
-      score+=10*level;stats.food++;stats.coins+=mode==='daily'?2:1;stats.xp+=10;foodEaten++;spawnParticles(food.x,food.y);playTone(740);
+      const foodMultiplier=effect&&effect.type==='double'?2:1;
+      score+=10*level*foodMultiplier;stats.food++;stats.coins+=(mode==='daily'?2:1)*foodMultiplier;stats.xp+=10*foodMultiplier;foodEaten++;spawnParticles(food.x,food.y);playTone(740);
       if(stats.food>=25)award('Collector');
       if(stats.food>=100)award('Master Collector');
       persist();
@@ -241,7 +244,8 @@
       placeFood();
       if(score>=50) award('First Bite');
     } else if(bonusEating){
-      score+=50*level;stats.food++;stats.coins+=5;stats.xp+=25;bonusFood=null;bonusFoodExpires=0;
+      const bonusMultiplier=effect&&effect.type==='double'?2:1;
+      score+=50*level*bonusMultiplier;stats.food++;stats.coins+=5*bonusMultiplier;stats.xp+=25*bonusMultiplier;bonusFood=null;bonusFoodExpires=0;
       spawnParticles(head.x,head.y);playTone(980,.12);award('Bonus Hunter');persist();setStatus('> BONUS FOOD COLLECTED · +' +(50*level)+' POINTS');
     } else snake.pop();
     if(powerUp&&head.x===powerUp.x&&head.y===powerUp.y) activatePowerUp();
@@ -261,6 +265,8 @@
     effectUntil=Date.now()+powerUp.duration;
     if(effect.type==='speed')tickMs=Math.max(42,targetSpeed()*0.65);
     if(effect.type==='slow')tickMs=Math.min(280,targetSpeed()*1.55);
+    if(effect.type==='double')setStatus('> SCORE AND REWARDS DOUBLED');
+    if(effect.type==='ghost')setStatus('> OBSTACLES CAN BE PHASED THROUGH');
     powerUp=null;reschedule();playTone(920);setStatus('> '+effect.label+' ACTIVATED');
   }
   function reschedule(){if(running&&!paused){clearInterval(timerId);timerId=setInterval(tick,tickMs);}}
