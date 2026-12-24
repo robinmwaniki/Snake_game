@@ -48,7 +48,7 @@
   if (!Object.prototype.hasOwnProperty.call(saved, 'best')) {
     try { stats.best = Math.max(0, Number(localStorage.getItem('snakeHighScore')) || 0); } catch (_) { /* Storage is optional. */ }
   }
-  let snake, rival, dir, nextDir, rivalDir, food, powerUp, obstacles, particles;
+  let snake, rival, dir, nextDir, rivalDir, food, bonusFood, bonusFoodExpires, powerUp, obstacles, particles;
   let score = 0, level = 1, foodEaten = 0, mode = 'classic', running = false, paused = false, started = false;
   let movesRemaining = 40;
   let timerId = null, tickMs = 130, timeLeft = 90, effect = null, effectUntil = 0;
@@ -92,7 +92,7 @@
       ui.skin.value = stats.skin;
     }
     ui.achievements.textContent = stats.achievements.length ? stats.achievements.join(' · ') : 'No achievements yet';
-    ui.effect.textContent = effect ? effect.label + ' · ' + Math.max(0, Math.ceil((effectUntil-Date.now())/1000)) + 's' : 'None · collect glowing items';
+    ui.effect.textContent = (effect ? effect.label + ' · ' + Math.max(0, Math.ceil((effectUntil-Date.now())/1000)) + 's' : 'None · collect glowing items') + (bonusFood ? ' · BONUS ' + Math.max(0, Math.ceil((bonusFoodExpires-Date.now())/1000)) + 's' : '');
     ui.timer.textContent = mode === 'time' ? formatTime(timeLeft) : mode === 'puzzle' ? 'MOVES ' + movesRemaining : 'LVL ' + String(level).padStart(2,'0');
     ui.leaderboard.replaceChildren();
     const top = stats.scores.slice().sort((a,b)=>b.score-a.score).slice(0,5);
@@ -133,7 +133,7 @@
     rival = [{x:14,y:10},{x:15,y:10},{x:16,y:10}];
     dir = {x:1,y:0}; nextDir = {x:1,y:0}; rivalDir = {x:-1,y:0};
     score = 0; level = 1; foodEaten = 0; movesRemaining = 40; tickMs = baseSpeed(); timeLeft = 90; lastTick = Date.now();
-    food = null; powerUp = null; obstacles = []; particles = []; effect = null; effectUntil = 0;
+    food = null; bonusFood = null; bonusFoodExpires = 0; powerUp = null; obstacles = []; particles = []; effect = null; effectUntil = 0;
     if (arena === 'obstacles' || mode === 'puzzle') obstacles = [{x:9,y:4},{x:10,y:4},{x:9,y:15},{x:10,y:15},{x:3,y:5},{x:16,y:14}];
     running = true; paused = false; started = true;
     ui.overlay.classList.remove('active'); ui.gameOverlay.classList.remove('active');
@@ -150,7 +150,7 @@
   function randomCell() {
     for (let i=0;i<400;i++) {
       const p={x:Math.floor(random()*COLS),y:Math.floor(random()*ROWS)};
-      if (!occupied(p.x,p.y) && (!food || p.x!==food.x || p.y!==food.y) && (!powerUp || p.x!==powerUp.x || p.y!==powerUp.y)) return p;
+      if (!occupied(p.x,p.y) && (!food || p.x!==food.x || p.y!==food.y) && (!bonusFood || p.x!==bonusFood.x || p.y!==bonusFood.y) && (!powerUp || p.x!==powerUp.x || p.y!==powerUp.y)) return p;
     }
     return null;
   }
@@ -166,6 +166,14 @@
     ];
     powerUp = Object.assign(p, types[Math.floor(random()*types.length)]);
   }
+  function spawnBonusFood(){
+    if(bonusFood)return;
+    const p=randomCell();
+    if(!p)return;
+    bonusFood=p;bonusFoodExpires=Date.now()+8000;
+    setStatus('> BONUS STAR SPAWNED · 8 SECONDS');
+  }
+
   function addObstacle() {
     const p=randomCell();
     if (p && !snake.some(s=>Math.abs(s.x-p.x)+Math.abs(s.y-p.y)<4)) obstacles.push(p);
@@ -200,11 +208,13 @@
     if (!running || paused) return;
     const now=Date.now();
     if(effect&&now>=effectUntil){effect=null;tickMs=targetSpeed();reschedule();}
+    if(bonusFood&&now>=bonusFoodExpires){bonusFood=null;bonusFoodExpires=0;setStatus('> BONUS FOOD EXPIRED');}
     dir=nextDir;
     const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
     if (ui.arena.value === 'wrap') { head.x=(head.x+COLS)%COLS; head.y=(head.y+ROWS)%ROWS; }
     const eating=food&&head.x===food.x&&head.y===food.y;
-    const body=eating?snake:snake.slice(0,-1);
+    const bonusEating=bonusFood&&head.x===bonusFood.x&&head.y===bonusFood.y;
+    const body=(eating||bonusEating)?snake:snake.slice(0,-1);
     const hitWall=ui.arena.value!=='wrap'&&(head.x<0||head.x>=COLS||head.y<0||head.y>=ROWS);
     const hitBody=body.some(s=>s.x===head.x&&s.y===head.y);
     const hitObstacle=obstacles.some(o=>o.x===head.x&&o.y===head.y);
@@ -222,6 +232,7 @@
       if(stats.food>=100)award('Master Collector');
       persist();
       if(foodEaten%5===0) spawnPowerUp();
+      if(foodEaten%4===0 && mode!=='puzzle') spawnBonusFood();
       if((mode==='survival'||mode==='daily'||ui.arena.value==='obstacles') && foodEaten%5===0) addObstacle();
       const newLevel=Math.floor(score/100)+1;
       if(newLevel>level){level=newLevel;tickMs=targetSpeed();if(effect&&effect.type==='speed')tickMs=Math.max(42,tickMs*0.65);if(effect&&effect.type==='slow')tickMs=Math.min(280,tickMs*1.55);award('Level Up');reschedule();}
@@ -229,6 +240,9 @@
       if(mode==='puzzle' && foodEaten>=5) return endGame('PUZZLE SOLVED');
       placeFood();
       if(score>=50) award('First Bite');
+    } else if(bonusEating){
+      score+=50*level;stats.food++;stats.coins+=5;stats.xp+=25;bonusFood=null;bonusFoodExpires=0;
+      spawnParticles(head.x,head.y);playTone(980,.12);award('Bonus Hunter');persist();setStatus('> BONUS FOOD COLLECTED · +' +(50*level)+' POINTS');
     } else snake.pop();
     if(powerUp&&head.x===powerUp.x&&head.y===powerUp.y) activatePowerUp();
     if(effect&&effect.type==='magnet'&&food&&distance(head.x,head.y,food)<=1){score+=10*level;stats.food++;placeFood();spawnParticles(head.x,head.y);}
@@ -266,6 +280,7 @@
     for(let y=0;y<=ROWS;y++){ctx.beginPath();ctx.moveTo(0,y*CELL);ctx.lineTo(canvas.width,y*CELL);ctx.stroke();}
     obstacles.forEach(o=>{ctx.fillStyle=lightMode?'#d94b58':'#ff5964';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=8;ctx.fillRect(o.x*CELL+2,o.y*CELL+2,CELL-4,CELL-4);});
     if(food){ctx.fillStyle='#ff3131';ctx.shadowColor='#ff3131';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(food.x*CELL+CELL/2,food.y*CELL+CELL/2,CELL*.32,0,Math.PI*2);ctx.fill();}
+    if(bonusFood){const cx=bonusFood.x*CELL+CELL/2,cy=bonusFood.y*CELL+CELL/2;ctx.fillStyle='#ffd84a';ctx.shadowColor='#ffd84a';ctx.shadowBlur=18;ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?CELL*.16:CELL*.38;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}ctx.closePath();ctx.fill();}
     if(powerUp){ctx.fillStyle=powerUp.color;ctx.shadowColor=powerUp.color;ctx.shadowBlur=16;ctx.fillRect(powerUp.x*CELL+4,powerUp.y*CELL+4,CELL-8,CELL-8);}
     const skin = SKINS[stats.skin] || SKINS.classic;
     drawSnake(snake,skin.body,skin.head);
