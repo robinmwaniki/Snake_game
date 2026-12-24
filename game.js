@@ -401,6 +401,50 @@
       if(direction)queueDirection(direction);
     });
   });
+
+  // Local save backup: export/import progress without accounts or a server.
+  function exportProgress() {
+    const payload = {format:'snake-arcade-save',version:1,exportedAt:new Date().toISOString(),data:safeStore.read()};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(blob), link=document.createElement('a');
+    link.href=url;link.download='snake-arcade-progress.json';document.body.append(link);link.click();link.remove();
+    URL.revokeObjectURL(url);setStatus('> PROGRESS BACKUP EXPORTED');
+  }
+  function importProgress(file) {
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try {
+        const parsed=JSON.parse(String(reader.result||''));
+        if(parsed.format!=='snake-arcade-save'||parsed.version!==1||!parsed.data||typeof parsed.data!=='object'||Array.isArray(parsed.data)) throw new Error('Invalid save');
+        const incoming=parsed.data;
+        const numeric=['games','food','best','coins','xp'];
+        numeric.forEach(key=>{if(incoming[key]!==undefined&&(!Number.isFinite(Number(incoming[key]))||Number(incoming[key])<0))throw new Error('Invalid progress values');});
+        if(incoming.scores!==undefined&&(!Array.isArray(incoming.scores)||incoming.scores.length>100||incoming.scores.some(x=>!x||!Number.isFinite(Number(x.score))||Number(x.score)<0||typeof x.mode!=='string')))throw new Error('Invalid score history');
+        if(incoming.achievements!==undefined&&(!Array.isArray(incoming.achievements)||incoming.achievements.length>200||incoming.achievements.some(x=>typeof x!=='string')))throw new Error('Invalid achievements');
+        const merged=Object.assign({},safeStore.read(),incoming);
+        safeStore.write(merged);stats=Object.assign({games:0,food:0,best:0,scores:[],achievements:[],coins:0,xp:0,skin:'classic'},merged);
+        if(!Array.isArray(stats.scores))stats.scores=[];
+        if(!Array.isArray(stats.achievements))stats.achievements=[];
+        if(!SKINS[stats.skin])stats.skin='classic';
+        if(merged.difficulty&&DIFFICULTY_SPEED[merged.difficulty])ui.difficulty.value=merged.difficulty;
+        if(['walls','wrap','obstacles'].includes(merged.arena))ui.arena.value=merged.arena;
+        if(merged.theme){ui.theme.value=merged.theme;document.body.dataset.theme=merged.theme;}
+        setAppearance(merged.appearance==='light'?'light':'dark');
+        persist();updatePanels();updateModeDescription();draw();
+        setStatus('> PROGRESS RESTORED FROM BACKUP');
+      } catch (_) { setStatus('> IMPORT FAILED · INVALID SNAKE SAVE FILE'); }
+    };
+    reader.readAsText(file);
+  }
+  const exportButton=$('exportSaveBtn'), importButton=$('importSaveBtn'), saveFile=$('saveFileInput');
+  if(exportButton)exportButton.addEventListener('click',exportProgress);
+  if(importButton&&saveFile)importButton.addEventListener('click',()=>saveFile.click());
+  if(saveFile)saveFile.addEventListener('change',()=>{importProgress(saveFile.files&&saveFile.files[0]);saveFile.value='';});
+  if('serviceWorker' in navigator && location.protocol!=='file:') {
+    window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+  }
+
   if(saved.theme){ui.theme.value=saved.theme;document.body.dataset.theme=saved.theme;}
   if(saved.skin && SKINS[saved.skin]) stats.skin=saved.skin;
   if(saved.difficulty && DIFFICULTY_SPEED[saved.difficulty]) ui.difficulty.value=saved.difficulty;
